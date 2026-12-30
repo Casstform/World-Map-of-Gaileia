@@ -27,7 +27,9 @@
 .leaflet-control-layers button[hidden], .map-access [hidden] { display: none !important; }
 
 .map-access .discovery-open { width: 100%; margin-top: 6px; color: #ffd166; }
-.discovery-panel { box-sizing: border-box; width: min(420px, 96vw); max-height: 88dvh; margin: auto 2vw auto auto; padding: 18px; border: 1px solid #ac8c50; background: #171510; color: #f3ead8; border-radius: 14px; box-shadow: 0 10px 36px #0009; font: 15px/1.4 system-ui, sans-serif; color-scheme: dark; }
+.discovery-panel { box-sizing: border-box; position: fixed; inset: 96px auto 64px 10px; margin: auto 0;
+  width: min(420px, 100vw - 20px); max-height: calc(100vh - 160px);
+  max-height: calc(100dvh - 160px); overflow-y: auto; padding: 18px; border: 1px solid #ac8c50; background: #171510; color: #f3ead8; border-radius: 14px; box-shadow: 0 10px 36px #0009; font: 15px/1.4 system-ui, sans-serif; color-scheme: dark; }
 .discovery-panel[open] { display: flex; flex-direction: column; gap: 12px; }
 .discovery-panel::backdrop { background: #0003; }
 .discovery-panel header, .discovery-panel footer, .discovery-list > div { display: flex; gap: 8px; align-items: center; }
@@ -49,4 +51,4 @@
 .discovery-list .map-visibility-eye { width: 38px; height: 38px; color: #ffd166; }
 .discovery-list .map-visibility-eye[aria-pressed=false] { color: #b9afa0; }
 .discovery-panel .reveal { color: #ffd166; }
-@media (max-height: 480px) { .discovery-panel[open] { display: block; overflow-y: auto; } .discovery-panel[open] > * { margin-bottom: 8px; } }
+@media (max-height: 560px) { .discovery-panel[open] { display: block; overflow-y: auto; } .discovery-panel[open] > * { margin-bottom: 8px; } }
