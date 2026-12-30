@@ -139,6 +139,7 @@ function applyMapPolicy() {
       if (entry && !canAccessLayer(entry.layer)) closePanel();
     }
   }
+  mapAccess.syncDiscoveries?.();
   ensureBaseMap();
   // Clear previously rendered matches and recompute under the new policy.
   const input = layersControl.getContainer().querySelector(".legend-search-input");
@@ -165,6 +166,11 @@ layersControl._update = function () {
   return result;
 };
 map.on("layeradd", event => {
+  if (event.layer._positionId?.startsWith("settlement:") &&
+      (!canAccessLayer(settlementsLayer) || !discovered(event.layer._positionId))) {
+    map.removeLayer(event.layer);
+    return;
+  }
   if (!canAccessLayer(event.layer)) {
     map.removeLayer(event.layer);
     if (baseRules.some(rule => rule.layer === event.layer)) ensureBaseMap();

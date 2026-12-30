@@ -1087,7 +1087,7 @@ html, body, #map {
 }
 
 </style>
-<link rel="stylesheet" href="map-access.css">
+<link rel="stylesheet" href="map-access.css?v=discoveries1">
 </head>
 
 <body>
@@ -1108,6 +1108,14 @@ let PLAYER_MODE = true;
 // Shared policy is loaded before player overlays are enabled. GM access is session-only.
 const mapAccess = { ready: false, settings: {}, revision: null, passcode: "", saving: false,
   layers: new Map(), activePanel: null, refresh: () => {} };
+const discoveries = { known: new Set(), ready: false, revision: null, saving: false };
+function discovered(id) {
+  return !PLAYER_MODE || (discoveries.ready && discoveries.known.has(id));
+}
+function canFindPlace(place) {
+  return canAccessLayer(place.layer) &&
+    (place.layer !== settlementsLayer || discovered(place.marker._positionId));
+}
 function playerSetting(key) {
   if (!mapAccess.ready) return false;
   return mapAccess.settings[key] ?? (!key.startsWith("panel:") && key !== "layer:settlements");
@@ -2084,7 +2092,7 @@ function registerPlace({ name, marker, layer, tag }) {
 }
 
 function scoreEntry(entry, q) {
-  if (!canAccessLayer(entry.layer)) return 0;
+  if (!canFindPlace(entry)) return 0;
   // startsWith > includes
   if (entry.n.startsWith(q)) return 3;
   if (entry.n.includes(q)) return 2;
@@ -2092,7 +2100,7 @@ function scoreEntry(entry, q) {
 }
 
 function goToPlace(place) {
-  if (!canAccessLayer(place.layer)) return;
+  if (!canFindPlace(place)) return;
   // 1) ensure the correct overlay layer is ON
   if (place.layer && !map.hasLayer(place.layer)) {
     map.addLayer(place.layer);
@@ -2440,7 +2448,7 @@ function escapeLabelHtml(text) {
 function shouldShowMapLabel(label) {
   const z = map.getZoom();
 
-  if (label.status === "hidden") return false;
+  if (label.status === "hidden" || !discovered("natural:" + label.id)) return false;
   if (label.minZoom !== undefined && z < label.minZoom) return false;
   if (label.maxZoom !== undefined && z > label.maxZoom) return false;
 
@@ -3594,7 +3602,8 @@ map.on("mousemove", (e) => {
 });
 
 </script>
-<script src="map-access.js"></script>
+<script src="map-access.js?v=discoveries1"></script>
+<script src="map-discoveries.js"></script>
 <script src="map-marker-sync.js"></script>
 </body>
 </html>
