@@ -1266,7 +1266,7 @@ const baseTileOpts = {
 const baseParchment = L.tileLayer("tiles/base/parchment_map/{z}/{x}/{y}.png", baseTileOpts);
 const baseSatellite = L.tileLayer("tiles/base/satellite_map/{z}/{x}/{y}.png", baseTileOpts);
 
-baseParchment.addTo(map);
+// The shared player visibility policy selects the initial permitted base map.
 
 const bounds = L.latLngBounds(
   map.unproject([0, imageSize], maxZoom),

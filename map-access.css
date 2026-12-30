@@ -11,6 +11,7 @@
 .map-visibility-eye[aria-pressed="false"] { color: #b9afa0; }
 .map-visibility-eye:hover { background: rgba(255,209,102,.15); }
 .map-visibility-eye:disabled { opacity: .45; cursor: not-allowed; }
+.leaflet-control-layers-base label:has(+ .map-legend-eye),
 .leaflet-control-layers-overlays label:has(+ .map-legend-eye) { padding-right: 29px; min-height: 21px; }
 .map-legend-eye { float: right; margin-top: -26px; position: relative; }
 .side-panel__header > .map-visibility-eye { width: 32px; height: 36px; position: relative; z-index: 1; }

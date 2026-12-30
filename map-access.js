@@ -3,6 +3,7 @@
 const MAP_VISIBILITY_API = "https://gaileia-visibility-service.casstform.chatgpt.site";
 const accessSlug = name => normalize(name).replace(/[^a-z0-9]+/g, "-");
 const layerRules = [
+  ["Parchment", baseParchment], ["Satellite", baseSatellite],
   ["Hex Grid", hexesOverlay], ["Natural Features", mapLabelsLayer],
   ["Loom Road", loomRoadOverlay], ["Gaius District Cantons", cantonsOverlay],
   ["Innspiration", innspirationLayer], ["Hometowns", hometownsLayer],
@@ -23,6 +24,7 @@ const layerRules = [
   ["Tundra", tundraDistrictOverlay, "group:districts"],
   ["Volcanic", volcanicDistrictOverlay, "group:districts"]
 ].map(([name, layer, group]) => ({ name, layer, group, key: "layer:" + accessSlug(name) }));
+const baseRules = layerRules.filter(rule => rule.layer === baseParchment || rule.layer === baseSatellite);
 layerRules.forEach(rule => mapAccess.layers.set(rule.layer, rule));
 mapAccess.layers.set(cantonMarkersLayer, mapAccess.layers.get(cantonsOverlay));
 const legendRules = [...layerRules,
@@ -100,7 +102,7 @@ function refreshAccessUI() {
   markerEdit.btn.disabled = PLAYER_MODE;
   const container = layersControl.getContainer();
   container.querySelectorAll(".map-legend-eye").forEach(el => el.remove());
-  container.querySelectorAll(".leaflet-control-layers-overlays label").forEach(label => {
+  container.querySelectorAll(".leaflet-control-layers-base label, .leaflet-control-layers-overlays label").forEach(label => {
     const rule = legendRules.find(r => r.name === label.textContent.trim());
     if (!rule) return;
     const locked = PLAYER_MODE && (!playerSetting(rule.key) || (rule.group && !playerSetting(rule.group)));
@@ -119,6 +121,13 @@ function refreshAccessUI() {
   renderPanelVisibility();
 }
 
+// Keep the current terrain if it is permitted; otherwise choose the first
+// permitted base map (Parchment, then Satellite). Neither means no terrain.
+function ensureBaseMap() {
+  if (baseRules.some(rule => canAccessLayer(rule.layer) && map.hasLayer(rule.layer))) return;
+  const fallback = baseRules.find(rule => canAccessLayer(rule.layer));
+  if (fallback) map.addLayer(fallback.layer);
+}
 function applyMapPolicy() {
   if (PLAYER_MODE) {
     setEditMode(false);
@@ -130,6 +139,7 @@ function applyMapPolicy() {
       if (entry && !canAccessLayer(entry.layer)) closePanel();
     }
   }
+  ensureBaseMap();
   // Clear previously rendered matches and recompute under the new policy.
   const input = layersControl.getContainer().querySelector(".legend-search-input");
   if (input) input.dispatchEvent(new Event("input"));
@@ -155,7 +165,10 @@ layersControl._update = function () {
   return result;
 };
 map.on("layeradd", event => {
-  if (!canAccessLayer(event.layer)) map.removeLayer(event.layer);
+  if (!canAccessLayer(event.layer)) {
+    map.removeLayer(event.layer);
+    if (baseRules.some(rule => rule.layer === event.layer)) ensureBaseMap();
+  }
 });
 
 function setViewerMode(player) {

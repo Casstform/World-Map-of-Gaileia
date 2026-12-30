@@ -2,7 +2,7 @@
 
 The Legend starts in Player mode on every page load. Select GM and enter the same password used by the Gaileia Compendium. Returning to Player clears the in-memory password; it is never stored in browser storage.
 
-In GM mode, eye buttons beside overlay layers and the Districts/Civilization groups set player access. An open eye permits players to use that layer; a crossed-out eye makes it GM-only. A closed parent group takes precedence over its children. These choices do not change the GM's layer checkbox selections. Base maps and navigation tools remain available to players.
+In GM mode, eye buttons beside Parchment, Satellite, overlay layers and the Districts/Civilization groups set player access. An open eye permits players to use that layer; a crossed-out eye makes it GM-only. A closed parent group takes precedence over its children. These choices do not change the GM's layer checkbox selections. Each base map has its own independent visibility setting. Both are player-accessible by default. Players can switch between allowed base maps; if the selected map is restricted, the other allowed view is selected automatically. If both are restricted, no base map is displayed, but permitted overlays and navigation tools remain available. GM mode can always select either base map. Base maps wait for the shared policy before loading.
 
 Restricted layers are disabled with the tooltip `Not discovered...`, removed from the player map, and excluded from search. Drag Markers is always GM-only, including its E shortcut. In Player mode its button is removed from the layout, leaving Compass Rose first.
 
@@ -16,9 +16,9 @@ Every side panel has an independent setting, controlled by its eye opposite the 
 - `GET /map-visibility`: map settings and R2 object revision.
 - `PUT /map-visibility`: authenticated single-setting update with `{ key, visible, revision }`.
 
-Map data lives in `gaileia-map/player-visibility-v1.json`, separately from compendium IDs. Conditional writes reject stale edits. The map refreshes settings every 20 seconds while visible and when returning to the tab. Changes are shown as saved only after server confirmation. If settings cannot be loaded, player overlays/details stay unavailable until reconnection; GM authentication requires the service as well. The GM can still inspect everything if the visibility endpoint fails after authentication.
+Map data lives in `gaileia-map/player-visibility-v1.json`, separately from compendium IDs. Conditional writes reject stale edits. The map refreshes settings every 20 seconds while visible and when returning to the tab. Changes are shown as saved only after server confirmation. If settings cannot be loaded, player base maps, overlays and details stay unavailable until reconnection; GM authentication requires the service as well. The GM can still inspect everything if the visibility endpoint fails after authentication.
 
-Layer defaults: Settlements GM-only, other overlays player-accessible. Panel defaults: all details GM-only. The server stores only explicit overrides. This is a spoiler-management interface, not secrecy for assets or content contained in the public GitHub repository.
+Layer defaults: Settlements GM-only, both base maps and other overlays player-accessible. Panel defaults: all details GM-only. The server stores only explicit overrides. This is a spoiler-management interface, not secrecy for assets or content contained in the public GitHub repository.
 
 ## Verification
 

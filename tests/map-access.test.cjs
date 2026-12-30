@@ -47,16 +47,20 @@ w.eval(html.match(/<script>([\s\S]*?)<\/script>/)[1] + '\n' +
   fs.readFileSync(path.join(root, 'map-marker-sync.js'), 'utf8') + `
 window.testMap = { map, mapAccess, layerRules, legendRules, setViewerMode, setEditMode, markerEdit,
   openInnPanel, openPartyPanel, openCantonPanel, CANTON_MARKERS, cantonMarkerByName, sidePanelBody,
-  layersControl, settlementsLayer, capitalsLayer, partyLayer, cantonsOverlay, cantonMarkersLayer,
+  baseParchment, baseSatellite, layersControl, settlementsLayer, capitalsLayer, partyLayer, cantonsOverlay, cantonMarkersLayer,
   scoreEntry, PLACE_INDEX, goToPlace, loadMapPolicy, saveMapSetting, acceptPolicy, applyMapPolicy,
   sharedMarkerState, loadSharedPositions };
 `);
 const t = w.testMap;
 const tick = () => new Promise(r => setImmediate(r));
-const label = name => [...w.document.querySelectorAll('.leaflet-control-layers-overlays label')].find(x => x.textContent.trim() === name);
+const label = name => [...w.document.querySelectorAll('.leaflet-control-layers-base label, .leaflet-control-layers-overlays label')].find(x => x.textContent.trim() === name);
 (async () => {
   await tick();
   assert.equal(t.mapAccess.ready, true);
+  assert.equal(t.map.hasLayer(t.baseParchment), true);
+  assert.equal(t.map.hasLayer(t.baseSatellite), false);
+  assert.equal(label('Parchment').querySelector('input').disabled, false);
+  assert.equal(label('Satellite').querySelector('input').disabled, false);
   assert.equal(w.document.querySelector('.map-access-dialog form').textContent.includes('Use your Gaileia Compendium password.'), false);
   const point = marker => t.map.project(marker.getLatLng(), 6);
   const morel = t.PLACE_INDEX.find(x => x.name === 'Morel' && x.tag === 'Capital');
@@ -91,6 +95,26 @@ const label = name => [...w.document.querySelectorAll('.leaflet-control-layers-o
   w.document.querySelector('.map-access-dialog form').dispatchEvent(new w.Event('submit', { cancelable: true }));
   await tick();
   assert.equal(t.markerEdit.btn.hidden, false);
+  const eye = key => w.document.querySelector('[data-visibility-key="' + key + '"]');
+  assert(eye('layer:parchment'));
+  assert(eye('layer:satellite'));
+  // GM can change player availability without changing their own selected terrain.
+  eye('layer:parchment').click();
+  await tick();
+  assert.equal(saved.settings['layer:parchment'], false);
+  assert.equal(t.map.hasLayer(t.baseParchment), true);
+  assert.equal(label('Parchment').querySelector('input').disabled, false);
+  label('Satellite').querySelector('input').click();
+  assert.equal(t.map.hasLayer(t.baseSatellite), true);
+  eye('layer:satellite').click();
+  await tick();
+  assert.equal(saved.settings['layer:satellite'], false);
+  assert.equal(t.map.hasLayer(t.baseSatellite), true);
+  eye('layer:satellite').click();
+  await tick();
+  assert.equal(saved.settings['layer:satellite'], true);
+  label('Parchment').querySelector('input').click();
+  assert.equal(t.map.hasLayer(t.baseParchment), true);
   assert.equal(label('Settlements').querySelector('input').disabled, false);
   assert(t.scoreEntry(settlement, settlement.n) > 0);
   assert.equal(t.sidePanelBody.querySelectorAll('img').length, 2);
@@ -138,6 +162,35 @@ const label = name => [...w.document.querySelectorAll('.leaflet-control-layers-o
   // Revealing panel details must not reveal any other panel.
   t.setViewerMode(true);
   assert.equal(t.markerEdit.enabled, false);
+  assert.equal(t.map.hasLayer(t.baseParchment), false);
+  assert.equal(t.map.hasLayer(t.baseSatellite), true);
+  assert.equal(label('Parchment').querySelector('input').disabled, true);
+  assert.equal(label('Satellite').querySelector('input').disabled, false);
+  t.map.addLayer(t.baseParchment);
+  assert.equal(t.map.hasLayer(t.baseParchment), false);
+  assert.equal(t.map.hasLayer(t.baseSatellite), true);
+  // A policy refresh revoking both base maps leaves permitted overlays available.
+  saved.settings['layer:satellite'] = false;
+  await t.loadMapPolicy();
+  assert.equal(t.map.hasLayer(t.baseParchment), false);
+  assert.equal(t.map.hasLayer(t.baseSatellite), false);
+  assert.equal(label('Satellite').querySelector('input').disabled, true);
+  assert.equal(label('Hometowns').querySelector('input').disabled, false);
+  // GM still gets a base map even when the players cannot see either one.
+  t.setViewerMode(false);
+  assert.equal(t.map.hasLayer(t.baseParchment), true);
+  assert.equal(label('Satellite').querySelector('input').disabled, false);
+  t.setViewerMode(true);
+  assert.equal(t.map.hasLayer(t.baseParchment), false);
+  saved.settings['layer:satellite'] = true;
+  await t.loadMapPolicy();
+  assert.equal(t.map.hasLayer(t.baseSatellite), true);
+  saved.settings['layer:parchment'] = true;
+  await t.loadMapPolicy();
+  assert.equal(t.map.hasLayer(t.baseSatellite), true);
+  label('Parchment').querySelector('input').click();
+  assert.equal(t.map.hasLayer(t.baseParchment), true);
+  assert.equal(t.map.hasLayer(t.baseSatellite), false);
   const beforePlayerDrag = w.localStorage.getItem('gaileia.marker.position.v1:capital:morel');
   morel.marker.setLatLng(t.map.unproject([6000, 9200], 6));
   morel.marker.fire('dragend');
@@ -172,6 +225,8 @@ const label = name => [...w.document.querySelectorAll('.leaflet-control-layers-o
   t.openInnPanel();
   assert(!t.sidePanelBody.textContent.includes('Description'));
   assert.equal(t.mapAccess.ready, false);
+  assert.equal(t.map.hasLayer(t.baseParchment), false);
+  assert.equal(t.map.hasLayer(t.baseSatellite), false);
   assert.equal(label('Hometowns').querySelector('input').disabled, true);
   console.log('Map DOM integration tests passed: authentication, cross-browser marker sync, persisted marker positions, panel isolation, legend rebuilds, search, drag locking, shared refresh and fail-closed policy.');
   w.close();
