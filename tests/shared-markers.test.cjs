@@ -43,6 +43,7 @@ const contexts = [];
     const network = { offline: false, puts: 0 };
     Object.entries(storage).forEach(([key, value]) => w.localStorage.setItem(key, value));
     w.SVGSVGElement.prototype.createSVGRect = () => ({});
+    w.HTMLDialogElement.prototype.show = function () { this.open = true; };
     w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
     w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event('close')); };
     w.AbortSignal.timeout = () => undefined;

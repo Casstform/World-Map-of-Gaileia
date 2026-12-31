@@ -48,7 +48,6 @@
     normalize(item.name).includes(normalize(search.value)));
   function locate(item) {
     if (PLAYER_MODE) return;
-    panel.close();
     closePanel();
     if (!map.hasLayer(item.layer)) map.addLayer(item.layer);
     const zoom = Math.min(item.label?.maxZoom ?? maxZoom, Math.max(5, item.label?.minZoom ?? 0));
@@ -122,13 +121,27 @@
   opener.onclick = () => {
     if (PLAYER_MODE) return;
     limit = 100;
-    panel.showModal();
+    if (panel.open) { panel.close(); return; }
+    panel.show();
     render();
     search.focus();
   };
   find(".dismiss").onclick = () => panel.close();
   panel.onclose = () => { list.replaceChildren(); search.value = ""; category.value = status.value = type.value = ""; extent.checked = false; };
-  panel.addEventListener("keydown", event => event.stopPropagation());
+  panel.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      panel.close();
+      opener.focus();
+    }
+    // Keep text entry local while allowing map shortcuts from buttons.
+    if (event.key === "Escape" || event.target.matches("input, select")) event.stopPropagation();
+  });
+  function refreshExtent() {
+    if (panel.open && extent.checked) render();
+  }
+  map.on("moveend", refreshExtent);
+  for (const item of settlements) item.marker.on("move", refreshExtent);
   panel.oninput = () => {
     limit = 100;
     list.scrollTop = 0;
